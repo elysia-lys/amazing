@@ -9,5 +9,12 @@ description = "A reusable maze generator"
 requires-python = ">=3.10"
 
 [tool.setuptools]
-py-modules = ["generate_maze"]
+packages = ["mazegen"]
 
+[tool.mypy]
+exclude = ["^\\.venv/", "^build/", "^docs/"]
+
+# The MLX wheel ships no type information.
+[[tool.mypy.overrides]]
+module = ["mlx"]
+ignore_missing_imports = true

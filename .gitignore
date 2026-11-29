@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[co]
+.mypy_cache/
+
+# Virtual environment (make install)
+.venv/
+
+# Package build leftovers (the .whl at the root IS committed)
+build/
+dist/
+*.egg-info/
+
+# Generated maze (OUTPUT_FILE of config.txt)
+maze.txt
+
+# Local reference files, not part of the project
+docs/
+mlx_src/src/
+
+

@@ -1,66 +1,84 @@
-from config import read_config, convert_config, error_handling
-from generate_maze import MazeGenerator
+"""A-Maze-ing: generate a maze from a config file, save it, display it."""
 
+import importlib
 import sys
 
+from maze_io import load_config, write_maze
+from mazegen import MazeGenerator
+from render import display_maze
 
-def main() -> None:
-    if len(sys.argv) != 2:
-        print("Usage: python3 a_maze_ing.py <config_file>")
-        return
+# TEMPORARY, to compare the generators: optional 2nd argument
+#   python3 a_maze_ing.py config.txt mazegen_old   (original logic)
+#   python3 a_maze_ing.py config.txt mazegen_new   (fixed logic, default)
+# The subject allows only the config file as argument: remove before
+# submitting.
+GENERATORS = {"mazegen_new": "mazegen", "mazegen_old": "mazegen_old"}
+
+
+def save_maze(filename: str, generator: MazeGenerator) -> bool:
+    """Write the maze to the output file, printing any error.
+
+    Returns:
+        True if the file was written, False otherwise.
+    """
     try:
-        config = read_config(sys.argv[1])
-        convert_config(config)
-        error_handling(config)
-    except (ValueError, KeyError) as e:
+        write_maze(filename, generator)
+    except OSError as e:
+        print(f"Output error: cannot write '{filename}': {e.strerror}")
+        return False
+    return True
+
+
+def main() -> int:
+    """Run the program; return the process exit status."""
+    if len(sys.argv) not in (2, 3):
+        print("Usage: python3 a_maze_ing.py <config_file> "
+              "[mazegen_old|mazegen_new]")
+        return 1
+    variant = sys.argv[2] if len(sys.argv) == 3 else "mazegen_new"
+    if variant not in GENERATORS:
+        print(f"Unknown generator '{variant}': "
+              "use mazegen_old or mazegen_new")
+        return 1
+    # Same as `import mazegen` / `import mazegen_old`, chosen at run time.
+    generator_class = importlib.import_module(
+        GENERATORS[variant]).MazeGenerator
+    try:
+        config = load_config(sys.argv[1])
+    except OSError as e:
+        print(f"Configuration error: cannot read '{sys.argv[1]}': "
+              f"{e.strerror}")
+        return 1
+    except ValueError as e:
         print("Configuration error:", e)
-        return
+        return 1
 
-    print("=== Generating Maze ===")
     try:
-        generator = MazeGenerator(
+        generator = generator_class(
             config["WIDTH"],
             config["HEIGHT"],
             config["ENTRY"],
             config["EXIT"],
             config["PERFECT"],
-            config["SEED"]
+            config["SEED"],
         )
-        if config["PERFECT"]:
-            generator.generate_perfect_maze()
-        else:
-            generator.generate_imperfect_maze()
-        generator.print_maze()
+        generator.generate()
     except ValueError as e:
         print("Generation error:", e)
+        return 1
 
-    print("=== A-Maze-Ing ===")
-    print("1. Re-generate a new maze")
-    print("2. Show / Hide the shortest path")
-    print("3. Rotate wall colors")
-    print("4. Quit")
+    if not generator.logo_cells:
+        print("Error: maze too small for the 42 pattern (needs 9x7 or more)")
 
-    while True:
-        try:
-            answer = int(input("Choice? (1-4): "))
+    output = config["OUTPUT_FILE"]
+    if not save_maze(output, generator):
+        return 1
+    print(f"[{variant}] Maze written to {output} (seed {generator.seed})")
 
-            if (answer < 1 or answer > 4):
-                print("Please enter a number 1-4: ")
-                continue
-            break
-        except ValueError:
-            print("Please enter a number: ")
-
-    if answer == 1:
-        print("=== Regenerating New Maze ===")
-    elif answer == 2:
-        print("=== Show / Hide Shortest Path ===")
-    elif answer == 3:
-        print("=== Rotate Wall Colors ===")
-    elif answer == 4:
-        print("=== Quit ===")
-        return
+    display_maze(generator, lambda gen: save_maze(output, gen),
+                 f"A-Maze-ing ({variant})")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

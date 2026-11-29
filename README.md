@@ -1,6 +1,6 @@
-# A-Maze-ing
-
 *This project has been created as part of the 42 curriculum by yeliew, lanusri-.*
+
+# A-Maze-ing
 
 ## 1. Description
 
@@ -15,20 +15,37 @@ The generator supports custom dimensions, entry and exit positions, random seeds
 - Reproducible generation using a random seed.
 - 42 pattern integration.
 - Reusable Python module and package distribution.
+- Hexadecimal output file with the shortest path.
+- Pixel-art graphical display with the MiniLibX (MLX), in Catppuccin Mocha colours.
 
 ## 2. Instructions
 
 ### Requirements
-- Python 3.10+
-- pip
+- Python 3.10+, `make`, `git`, and a graphical session (X11 or XWayland)
+- The system libraries MLX needs:
+
+| System | Command |
+|---|---|
+| Ubuntu / Debian | `sudo apt install libxcb1 libxcb-keysyms1 libvulkan1 zlib1g libbsd0` |
+| Fedora | `sudo dnf install libxcb xcb-util-keysyms vulkan-loader zlib libbsd` |
+| Arch | `sudo pacman -S libxcb xcb-util-keysyms vulkan-icd-loader zlib libbsd` |
 
 ### Installation
 
 ```bash
+git clone <repository> a-maze-ing && cd a-maze-ing
+make run              # installs everything the first time, then runs
+```
 
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirement.txt
+`make install` (run automatically by `make run`, `make lint`, ...) creates
+`.venv`, installs flake8, mypy and build, then the MLX wheel for your system:
+`mlx_src/fedora/` on Fedora-like systems, `mlx_src/ubuntu/` otherwise
+(override: `make install MLX_WHEEL=<path>`). It only runs once.
+
+To also use the environment in your shell (`python`, `flake8`, ...):
+
+```bash
+source setup.sh       # make install + activate .venv
 ```
 
 ### Execution
@@ -37,17 +54,40 @@ pip install -r requirement.txt
 python3 a_maze_ing.py config.txt
 ```
 
+The maze is written to `OUTPUT_FILE`, then shown in an MLX window, with the
+entry marked **S** (start) and the exit **E** (end).
+Keys, with the maze window focused (they are also printed in the terminal):
+
+| Key | Action |
+|---|---|
+| `1` | Re-generate a new maze (new random seed, output file rewritten) |
+| `2` | Show / hide the shortest path |
+| `3` | Rotate the wall colours |
+| `4` or `Esc` | Quit (closing the window also quits) |
+
+### Project Structure
+
+```
+a_maze_ing.py      main program (python3 a_maze_ing.py config.txt)
+config.txt         default configuration
+mazegen/           reusable maze generator (built into the .whl)
+maze_io/           reads config.txt, writes the hexadecimal output file
+render/            MLX window: drawing and key handling
+mlx_src/           MLX wheels for Ubuntu and Fedora
+docs/              CHANGES.md, SUMMARY.md
+```
+
 ### Makefile Commands
 
 | Command | Description |
 |---|---|
-| `make install` | Install project dependencies |
+| `make install` | Create `.venv` and install the tools and MLX (once; the other rules call it) |
 | `make run` | Run the program |
 | `make debug` | Run the program in debug mode |
 | `make clean` | Remove generated files |
 | `make lint` | Run Flake8 and Mypy |
 | `make lint-strict` | Run strict code checks |
-| `make build` | Build the reusable package |
+| `make build` | Build the reusable package (`mazegen-1.0.0-py3-none-any.whl` at the repository root) |
 
 ## 3. Configuration File
 
@@ -75,9 +115,9 @@ SEED=42
 | `EXIT` | Ending coordinates (`x,y`) |
 | `OUTPUT_FILE` | Output file path |
 | `PERFECT` | `True` for perfect, `False` for imperfect |
-| `SEED` | Random seed for reproducible generation |
+| `SEED` | Optional random seed for reproducible generation (missing or empty = random) |
 
-Blank lines and lines beginning with `#` are ignored. Dimensions and coordinates are validated before generation.
+`WIDTH`, `HEIGHT`, `ENTRY`, `EXIT`, `OUTPUT_FILE` and `PERFECT` are mandatory. Blank lines and lines beginning with `#` are ignored. Dimensions and coordinates are validated before generation: the entry and the exit must be different cells inside the maze, and not cells of the 42 pattern. The 42 pattern needs a maze of at least 9x7 cells; smaller mazes are generated without it and an error message is printed.
 
 ## 4. Maze Generation Algorithm
 
@@ -97,14 +137,19 @@ A random seed controls the random choices made during generation. Using the same
 
 ## 5. Reusable Code
 
-The reusable component is located in `generate_maze.py`, which contains the standalone `MazeGenerator` class.
+The reusable component is the `mazegen` package (folder `mazegen/`). Its only class is `MazeGenerator` (`mazegen/generator.py`); the other files of the package are helpers (grid directions, 42 pattern, shortest path). It does not depend on the rest of the project.
 
-Other Python projects can import the class and create maze generators with custom dimensions and settings.
+### Build and install
+
+```bash
+make build                                    # creates mazegen-1.0.0-py3-none-any.whl
+pip install mazegen-1.0.0-py3-none-any.whl    # in the other project's virtualenv
+```
 
 ### Example
 
 ```python
-from generate_maze import MazeGenerator
+from mazegen import MazeGenerator, path_to_letters
 
 generator = MazeGenerator(
     width=20,
@@ -114,19 +159,18 @@ generator = MazeGenerator(
     perfect=True,
     seed=42
 )
-```
-# Generate the maze
-if generator.perfect:
-    maze = generator.generate_perfect_maze()
-else:
-    maze = generator.generate_imperfect_maze()
+maze = generator.generate()       # same seed + same settings = same maze
 
-The maze is generated using the MazeGenerator class. 
-It provides two methods: generate_perfect_maze() and generate_imperfect_maze(). 
-The generated maze is returned as a 2D list and can be accessed through the maze variable. 
-Each cell contains four directional walls (North, East, South and West), 
-where 1 represents a closed wall and 0 represents an open wall.
-The module is packaged as `mazegen` and distributed in both `.tar.gz` and `.whl` formats. It is released under the MIT License to permit reuse and distribution in other projects.
+print(maze[0][0])                 # {'N': 1, 'E': 0, 'S': 1, 'W': 1}
+path = generator.solve()          # [(0, 0), (1, 0), ...] from entry to exit
+print(path_to_letters(path))      # e.g. "EESE..."
+```
+
+- Custom parameters: `width`, `height`, `entry`, `exit`, `perfect` (`True` = one single path, `False` = loops and almost no dead ends) and `seed` (`None` = random seed, stored afterwards in `generator.seed`).
+- Structure: `generator.maze[y][x]` is a dict with the keys `"N"`, `"E"`, `"S"`, `"W"`; `1` means the wall is closed, `0` open. `generator.logo_cells` lists the closed cells of the 42 pattern.
+- Solution: `generator.solve()` returns the shortest path as a list of `(x, y)` cells, and `path_to_letters()` converts it to `N`/`E`/`S`/`W` moves.
+
+The same documentation is in the package's docstring (`help(mazegen)`). The package is released under the MIT License to permit reuse and distribution in other projects.
 
 ## 6. Teamwork and Project Management
 
@@ -210,5 +254,7 @@ It helped with:
 - Debugging unexpected behaviour and exploring possible solutions.
 - Understanding Python packaging and reusable modules.
 - Organising project documentation.
+
+Claude (Anthropic) was used to refactor the project into smaller modules (the `mazegen` package), to write the MLX image-buffer rendering and its pixel-art tiles (`render/`) and the hexadecimal output file, and to fix bugs found against the subject; every change is listed in `docs/CHANGES.md` and explained in `docs/SUMMARY.md`.
 
 AI suggestions were reviewed and tested before being incorporated into the project.
