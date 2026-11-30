@@ -37,7 +37,6 @@ debug: $(VENV)
 
 clean:
 	rm -rf .venv build dist
-	rm -f *.whl *.tar.gz
 	find . -type d \( -name "*.egg-info" -o -name "__pycache__" -o -name ".mypy_cache" -o -name ".pytest_cache" \) -prune -exec rm -rf {} +
 	find . -type f \( -name "*.pyc" -o -name "*.pyo" \) -delete
 

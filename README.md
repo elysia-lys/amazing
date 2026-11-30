@@ -140,6 +140,8 @@ The reusable component is the `mazegen` package (folder `mazegen/`). Its only cl
 
 ### Build and install
 
+The built wheel, `mazegen-1.0.0-py3-none-any.whl`, is committed at the repository root. To rebuild it from the sources:
+
 ```bash
 make build                                    # creates mazegen-1.0.0-py3-none-any.whl
 pip install mazegen-1.0.0-py3-none-any.whl    # in the other project's virtualenv
@@ -198,17 +200,17 @@ The project was divided between two team members according to the main component
 The initial plan was to divide the project into maze generation and maze presentation. Each member would develop their assigned components before integrating them into the main application.
 
 The development process took longer than initially expected due to debugging,
-refining the maze generation logic, and integrating both parts of the project. 
-Yeliew part required additional testing, especially for handling dead ends, 
-opening extra paths in imperfect mazes, and ensuring the 42 pattern did not 
+refining the maze generation logic, and integrating both parts of the project.
+yeliew's part required additional testing, especially for handling dead ends,
+opening extra paths in imperfect mazes, and ensuring the 42 pattern did not
 interfere with maze generation.
 
-Lanusri- also needed time to implement and refine the hexadecimal output format, 
-maze visualisation, and user interaction. 
-Some adjustments were made along the way as issues were 
-discovered during integration and testing. 
+Lanusri- also needed time to implement and refine the hexadecimal output format,
+maze visualisation, and user interaction.
+Some adjustments were made along the way as issues were
+discovered during integration and testing.
 
-Overall, more time was spent debugging and ensuring both parts worked together 
+Overall, more time was spent debugging and ensuring both parts worked together
 correctly than originally planned.
 
 ### 6.3 What Worked Well
