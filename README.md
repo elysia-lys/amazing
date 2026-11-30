@@ -255,6 +255,9 @@ It helped with:
 - Understanding Python packaging and reusable modules.
 - Organising project documentation.
 
-Claude (Anthropic) was used to refactor the project into smaller modules (the `mazegen` package), to write the MLX image-buffer rendering and its pixel-art tiles (`render/`) and the hexadecimal output file, and to fix bugs found against the subject; every change is listed in `docs/CHANGES.md` and explained in `docs/SUMMARY.md`.
+Claude (Anthropic) was used to refactor the project into smaller modules (the `mazegen` package),
+to write the MLX image-buffer rendering and its pixel-art tiles (`render/`) and 
+the hexadecimal output file, and to fix bugs found against the subject; 
+every change is listed in `docs/CHANGES.md` and explained in `docs/SUMMARY.md`.
 
 AI suggestions were reviewed and tested before being incorporated into the project.
