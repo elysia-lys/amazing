@@ -22,25 +22,27 @@ The generator supports custom dimensions, entry and exit positions, random seeds
 
 ### Requirements
 - Python 3.10+, `make`, `git`, and a graphical session (X11 or XWayland)
-- The system libraries MLX needs:
+- `clang` and the development packages MLX is compiled with:
 
 | System | Command |
 |---|---|
-| Ubuntu / Debian | `sudo apt install libxcb1 libxcb-keysyms1 libvulkan1 zlib1g libbsd0` |
-| Fedora | `sudo dnf install libxcb xcb-util-keysyms vulkan-loader zlib libbsd` |
-| Arch | `sudo pacman -S libxcb xcb-util-keysyms vulkan-icd-loader zlib libbsd` |
+| Ubuntu / Debian | `sudo apt install clang libxcb1-dev libxcb-keysyms1-dev libvulkan-dev zlib1g-dev libbsd-dev` |
+| Fedora | `sudo dnf install clang libxcb-devel xcb-util-keysyms-devel vulkan-loader-devel vulkan-headers zlib-ng-compat-devel libbsd-devel` |
+| Arch | `sudo pacman -S clang libxcb xcb-util-keysyms vulkan-icd-loader vulkan-headers zlib libbsd` |
 
 ### Installation
 
 ```bash
 git clone <repository> a-maze-ing && cd a-maze-ing
+# download the MLX source archive mlx_CLXV-2.2.tgz into this folder
 make run              # installs everything the first time, then runs
 ```
 
 `make install` (run automatically by `make run`, `make lint`, ...) creates
-`.venv`, installs flake8, mypy and build, then the MLX wheel for your system:
-`mlx_src/fedora/` on Fedora-like systems, `mlx_src/ubuntu/` otherwise
-(override: `make install MLX_WHEEL=<path>`). It only runs once.
+`.venv` and installs flake8, mypy and build. It then unpacks
+`mlx_CLXV-2.2.tgz`, compiles MLX (its `configure.sh` lists any missing
+package) and installs it in `.venv` (other archive:
+`make install MLX_TGZ=<path>`). It only runs once.
 
 To also use the environment in your shell (`python`, `flake8`, ...):
 
@@ -73,7 +75,6 @@ config.txt         default configuration
 mazegen/           reusable maze generator (built into the .whl)
 maze_io/           reads config.txt, writes the hexadecimal output file
 render/            MLX window: drawing and key handling
-mlx_src/           MLX wheels for Ubuntu and Fedora
 ```
 
 ### Makefile Commands

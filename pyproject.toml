@@ -12,9 +12,9 @@ requires-python = ">=3.10"
 packages = ["mazegen"]
 
 [tool.mypy]
-exclude = ["^\\.venv/", "^build/", "^docs/"]
+exclude = ["^\\.venv/", "^build/", "^mlx_CLXV/", "^docs/"]
 
-# The MLX wheel ships no type information.
+# MLX ships no type information.
 [[tool.mypy.overrides]]
 module = ["mlx"]
 ignore_missing_imports = true

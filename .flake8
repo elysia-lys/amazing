@@ -1,2 +1,2 @@
 [flake8]
-exclude = .git,__pycache__,.venv,build,dist,mlx_src,docs
+exclude = .git,__pycache__,.venv,build,dist,mlx_CLXV,docs
