@@ -7,11 +7,12 @@ CONFIG = config.txt
 VENV = .venv/.installed
 
 # MLX archive, downloaded and put at the root before make install.
-# It is unpacked into mlx_src/, then MLX is compiled from its source.
-# Override: make install MLX_TGZ=<path>
+# It is unpacked into mlx_src/, then its prebuilt wheel is installed:
+# the fedora one on Fedora, the ubuntu one everywhere else.
+# Override: make install MLX_TGZ=<path> MLX_OS=fedora|ubuntu
 MLX_TGZ ?= mlx-2.2.tgz
 MLX_DIR = mlx_src
-MLX_SRC = $(MLX_DIR)/mlx_CLXV
+MLX_OS ?= $(shell grep -qi fedora /etc/os-release && echo fedora || echo ubuntu)
 
 .PHONY: install run debug clean lint lint-strict build
 
@@ -26,10 +27,7 @@ $(VENV): requirements.txt
 	rm -rf $(MLX_DIR)
 	mkdir $(MLX_DIR)
 	tar xzf $(MLX_TGZ) -C $(MLX_DIR)
-	tar xzf $(MLX_DIR)/src/mlx_CLXV-2.2.tgz -C $(MLX_DIR)
-	$(MAKE) -C $(MLX_SRC) config libmlx.so
-	cp $(MLX_SRC)/libmlx.so $(MLX_SRC)/python/src/mlx/
-	$(PIP) install ./$(MLX_SRC)/python
+	$(PIP) install $(MLX_DIR)/$(MLX_OS)/mlx-2.2-py3-none-any.whl
 	@touch $(VENV)
 
 run: $(VENV)

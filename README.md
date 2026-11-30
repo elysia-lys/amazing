@@ -22,13 +22,7 @@ The generator supports custom dimensions, entry and exit positions, random seeds
 
 ### Requirements
 - Python 3.10+, `make`, `git`, and a graphical session (X11 or XWayland)
-- `clang` and the development packages MLX is compiled with:
-
-| System | Command |
-|---|---|
-| Ubuntu / Debian | `sudo apt install clang libxcb1-dev libxcb-keysyms1-dev libvulkan-dev zlib1g-dev libbsd-dev` |
-| Fedora | `sudo dnf install clang libxcb-devel xcb-util-keysyms-devel vulkan-loader-devel vulkan-headers zlib-ng-compat-devel libbsd-devel` |
-| Arch | `sudo pacman -S clang libxcb xcb-util-keysyms vulkan-icd-loader vulkan-headers zlib libbsd` |
+- The libraries MLX uses: libxcb, xcb-util-keysyms, Vulkan, zlib and libbsd
 
 ### Installation
 
@@ -40,9 +34,9 @@ make run              # installs everything the first time, then runs
 
 `make install` (run automatically by `make run`, `make lint`, ...) creates
 `.venv` and installs flake8, mypy and build. It then unpacks `mlx-2.2.tgz`
-into `mlx_src/`, compiles MLX from its source (its `configure.sh` lists any
-missing package) and installs it in `.venv` (other archive:
-`make install MLX_TGZ=<path>`). It only runs once.
+into `mlx_src/` and installs its prebuilt MLX wheel in `.venv`: the `fedora`
+one on Fedora, the `ubuntu` one everywhere else (other archive or wheel:
+`make install MLX_TGZ=<path> MLX_OS=fedora`). It only runs once.
 
 To also use the environment in your shell (`python`, `flake8`, ...):
 
