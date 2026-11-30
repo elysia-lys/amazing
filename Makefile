@@ -6,10 +6,12 @@ CONFIG = config.txt
 # so they install first if needed, and never install twice.
 VENV = .venv/.installed
 
-# MLX source archive, downloaded and put at the root before make install.
+# MLX archive, downloaded and put at the root before make install.
+# It is unpacked into mlx_src/, then MLX is compiled from its source.
 # Override: make install MLX_TGZ=<path>
-MLX_TGZ ?= mlx_CLXV-2.2.tgz
-MLX_DIR = mlx_CLXV
+MLX_TGZ ?= mlx-2.2.tgz
+MLX_DIR = mlx_src
+MLX_SRC = $(MLX_DIR)/mlx_CLXV
 
 .PHONY: install run debug clean lint lint-strict build
 
@@ -22,10 +24,12 @@ $(VENV): requirements.txt
 	python3 -m venv .venv
 	$(PIP) install -r requirements.txt
 	rm -rf $(MLX_DIR)
-	tar xzf $(MLX_TGZ)
-	$(MAKE) -C $(MLX_DIR) config libmlx.so
-	cp $(MLX_DIR)/libmlx.so $(MLX_DIR)/python/src/mlx/
-	$(PIP) install ./$(MLX_DIR)/python
+	mkdir $(MLX_DIR)
+	tar xzf $(MLX_TGZ) -C $(MLX_DIR)
+	tar xzf $(MLX_DIR)/src/mlx_CLXV-2.2.tgz -C $(MLX_DIR)
+	$(MAKE) -C $(MLX_SRC) config libmlx.so
+	cp $(MLX_SRC)/libmlx.so $(MLX_SRC)/python/src/mlx/
+	$(PIP) install ./$(MLX_SRC)/python
 	@touch $(VENV)
 
 run: $(VENV)
@@ -36,6 +40,7 @@ debug: $(VENV)
 
 clean:
 	rm -rf .venv build dist $(MLX_DIR)
+	rm -f mlx-2.2.tgz
 	find . -type d \( -name "*.egg-info" -o -name "__pycache__" -o -name ".mypy_cache" -o -name ".pytest_cache" \) -prune -exec rm -rf {} +
 	find . -type f \( -name "*.pyc" -o -name "*.pyo" \) -delete
 

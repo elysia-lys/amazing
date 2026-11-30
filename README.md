@@ -34,14 +34,14 @@ The generator supports custom dimensions, entry and exit positions, random seeds
 
 ```bash
 git clone <repository> a-maze-ing && cd a-maze-ing
-# download the MLX source archive mlx_CLXV-2.2.tgz into this folder
+# download the MLX archive mlx-2.2.tgz into this folder
 make run              # installs everything the first time, then runs
 ```
 
 `make install` (run automatically by `make run`, `make lint`, ...) creates
-`.venv` and installs flake8, mypy and build. It then unpacks
-`mlx_CLXV-2.2.tgz`, compiles MLX (its `configure.sh` lists any missing
-package) and installs it in `.venv` (other archive:
+`.venv` and installs flake8, mypy and build. It then unpacks `mlx-2.2.tgz`
+into `mlx_src/`, compiles MLX from its source (its `configure.sh` lists any
+missing package) and installs it in `.venv` (other archive:
 `make install MLX_TGZ=<path>`). It only runs once.
 
 To also use the environment in your shell (`python`, `flake8`, ...):
@@ -84,7 +84,7 @@ render/            MLX window: drawing and key handling
 | `make install` | Create `.venv` and install the tools and MLX (once; the other rules call it) |
 | `make run` | Run the program |
 | `make debug` | Run the program in debug mode |
-| `make clean` | Remove generated files |
+| `make clean` | Remove generated files, `mlx_src/` and `mlx-2.2.tgz` |
 | `make lint` | Run Flake8 and Mypy |
 | `make lint-strict` | Run strict code checks |
 | `make build` | Build the reusable package (`mazegen-1.0.0-py3-none-any.whl` at the repository root) |

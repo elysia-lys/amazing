@@ -12,7 +12,7 @@ requires-python = ">=3.10"
 packages = ["mazegen"]
 
 [tool.mypy]
-exclude = ["^\\.venv/", "^build/", "^mlx_CLXV/", "^docs/"]
+exclude = ["^\\.venv/", "^build/", "^mlx_src/", "^docs/"]
 
 # MLX ships no type information.
 [[tool.mypy.overrides]]
