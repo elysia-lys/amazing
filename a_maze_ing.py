@@ -1,18 +1,10 @@
 """A-Maze-ing: generate a maze from a config file, save it, display it."""
 
-import importlib
 import sys
 
 from maze_io import load_config, write_maze
 from mazegen import MazeGenerator
 from render import display_maze
-
-# TEMPORARY, to compare the generators: optional 2nd argument
-#   python3 a_maze_ing.py config.txt mazegen_old   (original logic)
-#   python3 a_maze_ing.py config.txt mazegen_new   (fixed logic, default)
-# The subject allows only the config file as argument: remove before
-# submitting.
-GENERATORS = {"mazegen_new": "mazegen", "mazegen_old": "mazegen_old"}
 
 
 def save_maze(filename: str, generator: MazeGenerator) -> bool:
@@ -31,18 +23,9 @@ def save_maze(filename: str, generator: MazeGenerator) -> bool:
 
 def main() -> int:
     """Run the program; return the process exit status."""
-    if len(sys.argv) not in (2, 3):
-        print("Usage: python3 a_maze_ing.py <config_file> "
-              "[mazegen_old|mazegen_new]")
+    if len(sys.argv) != 2:
+        print("Usage: python3 a_maze_ing.py <config_file>")
         return 1
-    variant = sys.argv[2] if len(sys.argv) == 3 else "mazegen_new"
-    if variant not in GENERATORS:
-        print(f"Unknown generator '{variant}': "
-              "use mazegen_old or mazegen_new")
-        return 1
-    # Same as `import mazegen` / `import mazegen_old`, chosen at run time.
-    generator_class = importlib.import_module(
-        GENERATORS[variant]).MazeGenerator
     try:
         config = load_config(sys.argv[1])
     except OSError as e:
@@ -54,7 +37,7 @@ def main() -> int:
         return 1
 
     try:
-        generator = generator_class(
+        generator = MazeGenerator(
             config["WIDTH"],
             config["HEIGHT"],
             config["ENTRY"],
@@ -73,10 +56,9 @@ def main() -> int:
     output = config["OUTPUT_FILE"]
     if not save_maze(output, generator):
         return 1
-    print(f"[{variant}] Maze written to {output} (seed {generator.seed})")
+    print(f"Maze written to {output} (seed {generator.seed})")
 
-    display_maze(generator, lambda gen: save_maze(output, gen),
-                 f"A-Maze-ing ({variant})")
+    display_maze(generator, lambda gen: save_maze(output, gen), "A-Maze-ing")
     return 0
 
 

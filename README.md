@@ -45,7 +45,7 @@ make run              # installs everything the first time, then runs
 To also use the environment in your shell (`python`, `flake8`, ...):
 
 ```bash
-source setup.sh       # make install + activate .venv
+make install && source .venv/bin/activate
 ```
 
 ### Execution
