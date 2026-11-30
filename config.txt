@@ -1,15 +1,15 @@
 # Maze dimensions
-WIDTH=10
-HEIGHT=10
+WIDTH=6
+HEIGHT=6
 
 # Entry and exit coordinates
 ENTRY=0,0
-EXIT=9,9
+EXIT=5,5
 
 # Output settings
 OUTPUT_FILE=maze.txt
 
 # Maze type
-PERFECT=false
+PERFECT=true
 
 SEED=42
