@@ -227,7 +227,7 @@ class MazeGenerator:
             (self.width - 1, 0),
             (0, self.height - 1),
             (self.width - 1, self.height - 1),
-            (self.width // 2, self.height // 2),
+            ((self.width - 1) // 2, self.height // 2),
         ]
         for x, y in key_cells:
             if (x, y) in self.logo_cells:

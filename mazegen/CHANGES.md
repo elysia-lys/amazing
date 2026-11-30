@@ -13,7 +13,7 @@ diff -ru mazegen_old mazegen
 | #   | What changed                                                                                    | File           | Subject rule it fixes                                                                               |
 | --- | ----------------------------------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------- |
 | 1   | The outer border stays closed at the entry and exit                                             | `generator.py` | *"there must be walls at the external borders"*                                                     |
-| 2   | The "42" is centred on the centre cell, with a free ring around it (minimum 9x7 instead of 7x5) | `pattern.py`   | *"the four corners and the centre are open corridors"*, *"full connectivity and no isolated cells"* |
+| 2   | The "42" is centred on the centre cell, with a free ring around it (minimum 9x7 instead of 7x5) | `pattern.py`, `generator.py` | *"the four corners and the centre are open corridors"*, *"full connectivity and no isolated cells"* |
 | 3   | `seed=None` picks a seed **and stores it**                                                      | `generator.py` | *"reproducibility via a seed is required"*                                                          |
 | 4   | Entry or exit on a "42" cell raises `ValueError`                                                | `generator.py` | *"Entry and exit exist … inside the maze bounds"*, *"must always provide a clear error message"*    |
 
@@ -104,13 +104,13 @@ gave the same result as the old code on 120 out of 120 mazes.
 
 ---
 
-## 2. Where the "42" goes (`pattern.py`)
+## 2. Where the "42" goes (`pattern.py`, `generator.py`)
 
 ### The diff
 
 ```diff
 -    if width < 7 or height < 5:
-+    left = width // 2 - 3
++    left = (width - 1) // 2 - 3
 +    top = height // 2 - 2
 +    right = left + len(PATTERN[0])
 +    bottom = top + len(PATTERN)
@@ -118,6 +118,13 @@ gave the same result as the old code on 120 out of 120 mazes.
          return []
 -    left = (width - 7) // 2
 -    top = (height - 5) // 2
+```
+
+`generator.py`, the centre in `connect_key_cells()`:
+
+```diff
+-            (self.width // 2, self.height // 2),
++            ((self.width - 1) // 2, self.height // 2),
 ```
 
 The docstring of `get_logo_cells()` and the 7x5 → 9x7 line in
@@ -139,13 +146,16 @@ col: 0123456
 - **Old:** the pattern's *top-left corner* is placed so that the pattern is
   roughly centred: `left = (width - 7) // 2`.
 - **New:** the pattern's *middle cell* `(3, 2)` is placed exactly on the
-  maze centre `(width // 2, height // 2)`. So `left = width // 2 - 3` and
-  `top = height // 2 - 2`.
+  maze centre `((width - 1) // 2, height // 2)`. So
+  `left = (width - 1) // 2 - 3` and `top = height // 2 - 2`.
 
-For odd sizes both formulas give the same position. For even sizes the old
-one puts the pattern one cell to the left (even width) or up (even height).
-With an even width, the maze centre then lands on a `#` cell (column 4 of
-the pattern).
+An even width has two middle columns. The old centre `width // 2` (in
+`connect_key_cells()`) is the right one, but the old pattern lands one
+column further left, so the centre falls on a `#` cell (column 4 of the
+pattern). The new code uses the left one, `(width - 1) // 2`, in both
+places, so the centre is always column 3. For odd widths
+`(width - 1) // 2 == width // 2`, so nothing changes there. With an even
+height, the old formula also puts the pattern one row higher.
 
 The size check also changed. The old code only checked that 7x5 fits. The
 new one demands **at least one free cell on every side** of the pattern
@@ -158,7 +168,7 @@ new one demands **at least one free cell on every side** of the pattern
 |---|---|---|---|
 | 7x5 | (0, 0) | no 42 (too small) | Generation starts at (0, 0), which was a 42 cell, so 2 cells of the pattern got opened. Only 11 of the 17 normal cells could be reached. The cells at the bottom-left of the "4" were boxed in by the pattern and the border |
 | 8x6 | (0, 0) | no 42 (too small) | (0, 0) was a 42 cell again, and 1 pattern cell got opened. The centre (4, 3) was a 42 cell |
-| 20x15 | (6, 5) | (7, 5) | The centre (10, 7) was a closed 42 cell |
+| 20x15 | (6, 5) | (6, 5), centre now (9, 7) | The centre (10, 7) was a closed 42 cell |
 | 21x15 | (7, 5) | (7, 5) | nothing: odd width, same position |
 
 The subject rules that were broken:
@@ -241,7 +251,7 @@ no solution:
 
 ```
 old: MazeGenerator(20, 15, entry=(6, 5), ...) → solve() == []   (no path, no error)
-new: MazeGenerator(20, 15, entry=(7, 5), ...) → ValueError: Entry and exit cannot be inside the 42 pattern
+new: MazeGenerator(20, 15, entry=(6, 5), ...) → ValueError: Entry and exit cannot be inside the 42 pattern
 ```
 
 The old program never hit this case, because `config.py` only accepted
@@ -292,8 +302,8 @@ These are identical in `mazegen_old` and `mazegen`:
   `path_to_letters()`);
 - the perfect maze: DFS with a stack, starting at (0, 0), 42 cells marked as
   visited;
-- the imperfect maze: `connect_key_cells()`, `open_random_walls()`,
-  `remove_dead_ends()`, `has_open_3x3()`;
+- the imperfect maze: `connect_key_cells()` (apart from the centre of
+  change 2), `open_random_walls()`, `remove_dead_ends()`, `has_open_3x3()`;
 - the random generator (`random.Random`), and the order of every random
   call;
 - the API: `generate()`, `solve()`, `maze`, `logo_cells`, `seed`.
@@ -320,3 +330,8 @@ of change 1.
   - Every other cell can be reached, and there is no open 3x3 area.
   - Perfect mazes have no loop; imperfect ones have at least 2.
   - The same seed gives the same maze.
+- After the centre moved to `(width - 1) // 2` (720 cases: 15 sizes from
+  9x7 to 41x31, 3 entry/exit pairs, both modes, 8 seeds): all the rules
+  above still hold, and in imperfect mode the 4 corners and the centre
+  have at least 2 openings. Odd widths give exactly the same mazes as
+  before.

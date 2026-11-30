@@ -16,8 +16,10 @@ def get_logo_cells(width: int, height: int) -> list[Cell]:
     """Return the cells of the "42" pattern, centred in the maze.
 
     The middle of the pattern (column 3, row 2, always a '.') is placed
-    on the maze centre (width // 2, height // 2), so the centre cell is
-    never closed. At least one free cell is kept all around the pattern:
+    on the maze centre ((width - 1) // 2, height // 2), so the centre cell is
+    never closed. With an even width, the centre is the left one of the two
+    middle columns, the same cell as in connect_key_cells().
+    At least one free cell is kept all around the pattern:
     without it, some '.' cells of the pattern would be walled in by the
     pattern and the border, and could not be reached.
 
@@ -29,7 +31,7 @@ def get_logo_cells(width: int, height: int) -> list[Cell]:
         The (x, y) cells to keep closed, or an empty list when the maze
         is too small to fit the pattern (it needs at least 9x7 cells).
     """
-    left = width // 2 - 3
+    left = (width - 1) // 2 - 3
     top = height // 2 - 2
     right = left + len(PATTERN[0])
     bottom = top + len(PATTERN)
