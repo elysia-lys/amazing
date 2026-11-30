@@ -61,6 +61,7 @@ def scale_pattern(pattern: list[str], size: int) -> list[str]:
     """Resize a square letter pattern to size x size."""
     n = len(pattern)
     return [
-        "".join(pattern[row * n // size][col * n // size] for col in range(size))
+        "".join(pattern[row * n // size][col * n // size]
+                for col in range(size))
         for row in range(size)
     ]

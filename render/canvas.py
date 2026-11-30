@@ -1,6 +1,6 @@
 """MLX window + one image used as frame buffer."""
 
-import os
+# import os
 import struct
 from functools import lru_cache
 from types import TracebackType
@@ -89,7 +89,7 @@ class Canvas:
             return
         data = data[: (self.width - x) * self.bpp]
         start = y * self.line + x * self.bpp
-        self.buf[start : start + len(data)] = data
+        self.buf[start: start + len(data)] = data
 
     def flush(self) -> None:
         """Send the whole image to the window (one MLX call)."""

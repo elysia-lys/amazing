@@ -1,6 +1,6 @@
 # Maze dimensions
-WIDTH=6
-HEIGHT=6
+WIDTH=20
+HEIGHT=20
 
 # Entry and exit coordinates
 ENTRY=0,0

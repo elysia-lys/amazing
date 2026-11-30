@@ -17,7 +17,12 @@ def tilemap_size(width: int, height: int) -> tuple[int, int]:
     return 2 * width + 1, 2 * height + 1
 
 
-def choose_tile_size(screen_w: int, screen_h: int, tiles_w: int, tiles_h: int) -> int:
+def choose_tile_size(
+        screen_w: int,
+        screen_h: int,
+        tiles_w: int,
+        tiles_h: int
+        ) -> int:
     """How many pixel is one single tile"""
     # If dunno size, then use default
     if screen_w <= 0 or screen_h <= 0:
@@ -76,7 +81,11 @@ def build_tilemap(generator: MazeGenerator, path: list[Cell]) -> Tilemap:
     return tiles
 
 
-def find_dirty(old: Tilemap, new: Tilemap, stale: set[str]) -> list[tuple[int, int]]:
+def find_dirty(
+        old: Tilemap,
+        new: Tilemap,
+        stale: set[str]
+        ) -> list[tuple[int, int]]:
     """Return the (tx, ty) tiles to redraw.
 
     Dirty = name changed from `old` to `new`, or sprite name in `stale`.
