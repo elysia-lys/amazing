@@ -2,42 +2,19 @@
 
 import random
 
-from .grid import DIRECTIONS, OPPOSITE, Cell, Maze, step
-from .pattern import get_logo_cells
 from .solver import shortest_path
 
 
 class MazeGenerator:
-    """Generate a maze on a grid of width x height cells.
-
-    The maze is stored in `self.maze`, a list of rows. Each cell is a
-    dict mapping "N", "E", "S" and "W" to 1 (wall closed) or 0 (wall
-    open), and is read with `self.maze[y][x]`; (0, 0) is the top-left
-    cell. The outer border is always closed.
-
-    Args:
-        width: Number of columns.
-        height: Number of rows.
-        entry: (x, y) of the entry cell.
-        exit: (x, y) of the exit cell.
-        perfect: True for exactly one path between any two cells,
-            False for a board with loops and almost no dead ends.
-        seed: Seed of the random generator. None picks a random seed,
-            which is then stored in `self.seed` so the maze can be
-            generated again.
-
-    Raises:
-        ValueError: If the entry or the exit is a cell of the "42"
-            pattern (those cells are always closed).
-    """
+    """Generate a perfect or imperfect maze with a "42" pattern."""
 
     def __init__(
             self, width: int, height: int,
-            entry: Cell, exit: Cell,
+            entry: tuple[int, int], exit: tuple[int, int],
             perfect: bool = True, seed: int | None = None
             ) -> None:
-        """Store the settings and place the "42" pattern."""
-        self.maze: Maze = []
+        """Store the settings, pick a seed if None and place the "42"."""
+        self.maze: list[list[dict[str, int]]] = []
         self.width = width
         self.height = height
         self.entry = entry
@@ -47,105 +24,145 @@ class MazeGenerator:
             seed if seed is not None else random.randrange(1_000_000_000)
         )
         self.rng = random.Random(self.seed)
-        self.logo_cells: list[Cell] = get_logo_cells(width, height)
+        self.logo_cells = self.get_logo_cells()
         if entry in self.logo_cells or exit in self.logo_cells:
             raise ValueError("Entry and exit cannot be inside the 42 pattern")
 
-    # ------------------------------------------------------------------
-    # Public API
-    # ------------------------------------------------------------------
-    def generate(self) -> Maze:
-        """Generate the maze type asked by `self.perfect`.
-
-        Returns:
-            The generated maze (also stored in `self.maze`).
-        """
+    def generate(self) -> list[list[dict[str, int]]]:
+        """Generate the maze type asked by self.perfect."""
         if self.perfect:
             return self.generate_perfect_maze()
         return self.generate_imperfect_maze()
 
-    def solve(self) -> list[Cell]:
-        """Return the shortest path from the entry to the exit.
-
-        Returns:
-            The cells of the path, entry and exit included.
-        """
+    def solve(self) -> list[tuple[int, int]]:
+        """Return the shortest path from the entry to the exit."""
         return shortest_path(
             self.maze, self.width, self.height, self.entry, self.exit
         )
 
-    # ------------------------------------------------------------------
-    # Grid helpers
-    # ------------------------------------------------------------------
-    def create_maze(self) -> Maze:
+    def create_maze(self) -> list[list[dict[str, int]]]:
         """Return a new grid where every wall of every cell is closed."""
-        return [
-            [{"N": 1, "E": 1, "S": 1, "W": 1} for _ in range(self.width)]
-            for _ in range(self.height)
-        ]
+        self.maze = []
 
-    def set_wall(self, x: int, y: int, direction: str, value: int) -> None:
-        """Set a wall on both sides, so neighbours always agree.
-
-        Args:
-            x: Column of the cell.
-            y: Row of the cell.
-            direction: Side of the cell ("N", "E", "S" or "W").
-            value: 1 to close the wall, 0 to open it.
-        """
-        nx, ny = step(x, y, direction)
-        self.maze[y][x][direction] = value
-        self.maze[ny][nx][OPPOSITE[direction]] = value
+        for y in range(self.height):
+            row = []
+            for x in range(self.width):
+                row.append({
+                    "N": 1,
+                    "E": 1,
+                    "S": 1,
+                    "W": 1,
+                    })
+            self.maze.append(row)
+        return self.maze
 
     def open_wall(self, x: int, y: int, direction: str) -> None:
         """Open the wall between (x, y) and its neighbour."""
-        self.set_wall(x, y, direction, 0)
+        if direction == "E":
+            self.maze[y][x]["E"] = 0
+            self.maze[y][x + 1]["W"] = 0
+        elif direction == "W":
+            self.maze[y][x]["W"] = 0
+            self.maze[y][x - 1]["E"] = 0
+        elif direction == "N":
+            self.maze[y][x]["N"] = 0
+            self.maze[y - 1][x]["S"] = 0
+        elif direction == "S":
+            self.maze[y][x]["S"] = 0
+            self.maze[y + 1][x]["N"] = 0
 
     def close_wall(self, x: int, y: int, direction: str) -> None:
         """Close the wall between (x, y) and its neighbour."""
-        self.set_wall(x, y, direction, 1)
+        if direction == "E":
+            self.maze[y][x]["E"] = 1
+            self.maze[y][x + 1]["W"] = 1
+        elif direction == "W":
+            self.maze[y][x]["W"] = 1
+            self.maze[y][x - 1]["E"] = 1
+        elif direction == "N":
+            self.maze[y][x]["N"] = 1
+            self.maze[y - 1][x]["S"] = 1
+        elif direction == "S":
+            self.maze[y][x]["S"] = 1
+            self.maze[y + 1][x]["N"] = 1
 
     def get_neighbors(self, x: int, y: int) -> list[str]:
         """Return the directions from (x, y) that stay inside the maze."""
-        neighbors: list[str] = []
-        for direction in ("E", "W", "S", "N"):
-            nx, ny = step(x, y, direction)
-            if 0 <= nx < self.width and 0 <= ny < self.height:
-                neighbors.append(direction)
+        neighbors = []
+
+        if x < self.width - 1:
+            neighbors.append("E")
+
+        if x > 0:
+            neighbors.append("W")
+
+        if y < self.height - 1:
+            neighbors.append("S")
+
+        if y > 0:
+            neighbors.append("N")
+
         return neighbors
 
-    def get_free_neighbors(self, x: int, y: int) -> list[str]:
-        """Return the in-maze directions that do not lead into the 42."""
-        return [
-            d for d in self.get_neighbors(x, y)
-            if step(x, y, d) not in self.logo_cells
-        ]
+    def visited_creation(self) -> list[list[bool]]:
+        """Return a grid of False, one per cell."""
+        visited = []
+
+        for y in range(self.height):
+            row = []
+            for x in range(self.width):
+                row.append(False)
+
+            visited.append(row)
+
+        return visited
 
     def get_unvisited_neighbors(
-            self, x: int, y: int, visited: list[list[bool]]
+            self, x: int, y: int,
+            visited: list[list[bool]]
             ) -> list[str]:
         """Return the directions from (x, y) to cells not yet visited."""
-        unvisited: list[str] = []
-        for direction in self.get_neighbors(x, y):
-            nx, ny = step(x, y, direction)
-            if not visited[ny][nx]:
-                unvisited.append(direction)
+        neighbors = self.get_neighbors(x, y)
+        unvisited = []
+
+        for direction in neighbors:
+            if direction == "E":
+                if not visited[y][x + 1]:
+                    unvisited.append("E")
+            if direction == "W":
+                if not visited[y][x - 1]:
+                    unvisited.append("W")
+            if direction == "N":
+                if not visited[y - 1][x]:
+                    unvisited.append("N")
+            if direction == "S":
+                if not visited[y + 1][x]:
+                    unvisited.append("S")
+
         return unvisited
 
-    def count_open_walls(self, x: int, y: int) -> int:
-        """Return how many walls of (x, y) are open."""
-        return sum(1 for d in DIRECTIONS if self.maze[y][x][d] == 0)
-
-    def find_dead_ends(self) -> list[Cell]:
+    def count_deadends(self) -> list[tuple[int, int]]:
         """Return the cells (outside the 42) with only one open wall."""
-        dead_ends: list[Cell] = []
+        list_deadends = []
+
         for y in range(self.height):
             for x in range(self.width):
                 if (x, y) in self.logo_cells:
                     continue
-                if self.count_open_walls(x, y) == 1:
-                    dead_ends.append((x, y))
-        return dead_ends
+                connections = 0
+                if self.maze[y][x]["E"] == 0:
+                    connections += 1
+                if self.maze[y][x]["W"] == 0:
+                    connections += 1
+                if self.maze[y][x]["N"] == 0:
+                    connections += 1
+                if self.maze[y][x]["S"] == 0:
+                    connections += 1
+
+                if connections == 1:
+                    list_deadends.append((x, y))
+
+        return list_deadends
 
     def has_open_3x3(self) -> bool:
         """Return True if some 3x3 block of cells has no inner wall."""
@@ -168,25 +185,51 @@ class MazeGenerator:
 
         return False
 
-    # ------------------------------------------------------------------
-    # Perfect maze: depth-first search with backtracking
-    # ------------------------------------------------------------------
-    def generate_perfect_maze(self) -> Maze:
-        """Carve a perfect maze (a spanning tree) with an iterative DFS.
+    def get_logo_cells(self) -> list[tuple[int, int]]:
+        """Return the "42" cells, centred with a free ring around them."""
+        pattern = [
+            "#...###",
+            "#.....#",
+            "###.###",
+            "..#.#..",
+            "..#.###"
+        ]
 
-        Returns:
-            The generated maze (also stored in `self.maze`).
-        """
+        # The middle '.' of the pattern goes on the centre cell; with an
+        # even width that is the left one of the two middle columns.
+        start_x = (self.width - 1) // 2 - 3
+        start_y = self.height // 2 - 2
+
+        # Keep one free cell all around, or some '.' cells get walled in.
+        if (
+                start_x < 1 or start_y < 1
+                or start_x + 7 > self.width - 1
+                or start_y + 5 > self.height - 1
+                ):
+            return []
+
+        logo_cells = []
+
+        for y in range(5):
+            for x in range(7):
+                if pattern[y][x] == "#":
+                    logo_cells.append((start_x + x, start_y + y))
+
+        return logo_cells
+
+    def generate_perfect_maze(self) -> list[list[dict[str, int]]]:
+        """Carve a perfect maze with a depth-first search."""
         self.rng.seed(self.seed)
         self.maze = self.create_maze()
-        visited = [[False] * self.width for _ in range(self.height)]
-        stack: list[Cell] = []
+        visited = self.visited_creation()
+        stack = []
 
-        # The 42 cells count as visited, so the DFS never opens them.
         for x, y in self.logo_cells:
             visited[y][x] = True
 
-        x, y = 0, 0
+        x = 0
+        y = 0
+
         visited[y][x] = True
 
         while True:
@@ -194,8 +237,16 @@ class MazeGenerator:
             if neighbors:
                 stack.append((x, y))
                 direction = self.rng.choice(neighbors)
+
                 self.open_wall(x, y, direction)
-                x, y = step(x, y, direction)
+                if direction == "E":
+                    x += 1
+                elif direction == "W":
+                    x -= 1
+                elif direction == "N":
+                    y -= 1
+                elif direction == "S":
+                    y += 1
             else:
                 if not stack:
                     break
@@ -205,76 +256,150 @@ class MazeGenerator:
 
         return self.maze
 
-    # ------------------------------------------------------------------
-    # Imperfect maze: perfect maze + loops - dead ends
-    # ------------------------------------------------------------------
-    def generate_imperfect_maze(self) -> Maze:
-        """Build a Pac-Man-like board: loops and almost no dead ends.
-
-        Returns:
-            The generated maze (also stored in `self.maze`).
-        """
-        self.generate_perfect_maze()
-        self.connect_key_cells()
-        self.open_random_walls()
-        self.remove_dead_ends()
-        return self.maze
-
-    def connect_key_cells(self) -> None:
-        """Give the four corners and the centre at least 2 open walls."""
-        key_cells = [
+    def generate_imperfect_maze(self) -> list[list[dict[str, int]]]:
+        """Build a maze with loops and almost no dead ends."""
+        logo_cells = self.logo_cells
+        self.maze = self.generate_perfect_maze()
+        corners = [
             (0, 0),
             (self.width - 1, 0),
             (0, self.height - 1),
-            (self.width - 1, self.height - 1),
-            ((self.width - 1) // 2, self.height // 2),
+            (self.width - 1, self.height - 1)
         ]
-        for x, y in key_cells:
-            if (x, y) in self.logo_cells:
-                continue
-            connections = self.count_open_walls(x, y)
-            for direction in self.get_free_neighbors(x, y):
-                if connections >= 2:
-                    break
-                if self.maze[y][x][direction] == 1:
-                    self.open_wall(x, y, direction)
-                    connections += 1
+        center = ((self.width - 1) // 2, self.height // 2)
+        important_cells = corners + [center]
 
-    def open_random_walls(self) -> None:
-        """Open up to width * height / 4 random walls to create loops.
-
-        A wall is closed again if opening it creates a 3x3 open area.
-        """
         extra_walls = (self.width * self.height) // 4
         opened = 0
 
+        # Ensure corners and center have at least 2 connections
+        for x, y in important_cells:
+            if (x, y) in logo_cells:
+                continue
+
+            connections = 0
+
+            for direction in ["N", "E", "S", "W"]:
+                if self.maze[y][x][direction] == 0:
+                    connections += 1
+
+            if connections < 2:
+                neighbors = self.get_neighbors(x, y)
+
+                for direction in neighbors:
+                    nx, ny = x, y
+                    if direction == "E":
+                        nx += 1
+                    elif direction == "W":
+                        nx -= 1
+                    elif direction == "N":
+                        ny -= 1
+                    elif direction == "S":
+                        ny += 1
+
+                    if (nx, ny) in logo_cells:
+                        continue
+
+                    if self.maze[y][x][direction] == 1:
+                        self.open_wall(x, y, direction)
+                        connections += 1
+
+                    if connections == 2:
+                        break
+
+        # Open random walls
         for y in range(self.height):
             for x in range(self.width):
-                if (x, y) in self.logo_cells:
+                if (x, y) in logo_cells:
                     continue
-                for direction in self.get_free_neighbors(x, y):
-                    if self.maze[y][x][direction] == 0:
-                        continue
-                    if opened >= extra_walls:
-                        continue
-                    if self.rng.choice([True, False]):
-                        self.open_wall(x, y, direction)
-                        if self.has_open_3x3():
-                            self.close_wall(x, y, direction)
-                        else:
-                            opened += 1
+                neighbors = self.get_neighbors(x, y)
 
-    def remove_dead_ends(self) -> None:
-        """Open one more wall of each dead end, if no 3x3 area appears."""
-        for x, y in self.find_dead_ends():
-            closed = [
-                d for d in self.get_free_neighbors(x, y)
-                if self.maze[y][x][d] == 1
-            ]
-            self.rng.shuffle(closed)
+                for direction in neighbors:
+                    nx, ny = x, y
+                    if direction == "E":
+                        nx += 1
+                    elif direction == "W":
+                        nx -= 1
+                    elif direction == "N":
+                        ny -= 1
+                    elif direction == "S":
+                        ny += 1
 
-            for direction in closed:
-                self.open_wall(x, y, direction)
+                    if (nx, ny) in logo_cells:
+                        continue
+
+                    if (
+                            self.maze[y][x][direction] == 1
+                            and opened < extra_walls
+                            ):
+                        if self.rng.choice([True, False]):
+                            self.open_wall(x, y, direction)
+
+                            # Check for a fully open 3x3 area
+                            if self.has_open_3x3():
+                                self.close_wall(x, y, direction)
+                            else:
+                                opened += 1
+
+        # Remove deadends
+        dead_ends = self.count_deadends()
+
+        for dead_x, dead_y in dead_ends:
+            closed_walls = []
+            neighbors = self.get_neighbors(dead_x, dead_y)
+
+            for direction in neighbors:
+                nx, ny = dead_x, dead_y
+
+                if direction == "E":
+                    nx += 1
+                elif direction == "W":
+                    nx -= 1
+                elif direction == "N":
+                    ny -= 1
+                elif direction == "S":
+                    ny += 1
+
+                if (nx, ny) in logo_cells:
+                    continue
+
+                if self.maze[dead_y][dead_x][direction] == 1:
+                    closed_walls.append(direction)
+            self.rng.shuffle(closed_walls)
+
+            for direction in closed_walls:
+                self.open_wall(dead_x, dead_y, direction)
+
                 if not self.has_open_3x3():
                     break
-                self.close_wall(x, y, direction)
+
+                self.close_wall(dead_x, dead_y, direction)
+        return self.maze
+
+    # for debugging
+    def print_maze(self) -> None:
+        """Print the maze in the terminal with ASCII walls."""
+        for y in range(self.height):
+            # Print north walls
+            for x in range(self.width):
+                print("+---" if self.maze[y][x]["N"] == 1 else "+   ", end="")
+            print("+")
+
+            # Print west and east walls
+            for x in range(self.width):
+                if all(self.maze[y][x][d] == 1 for d in ("N", "E", "S", "W")):
+                    print("| # ", end="")
+                else:
+                    print(
+                            "|   " if self.maze[y][x]["W"] == 1
+                            else "    ", end=""
+                            )
+            print("|" if self.maze[y][self.width - 1]["E"] == 1 else " ")
+
+        # Print bottom walls
+        for x in range(self.width):
+            print(
+                    "+---" if self.maze[self.height - 1][x]["S"] == 1
+                    else "+   ", end=""
+                    )
+        print("+")

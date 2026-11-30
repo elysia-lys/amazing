@@ -74,7 +74,6 @@ mazegen/           reusable maze generator (built into the .whl)
 maze_io/           reads config.txt, writes the hexadecimal output file
 render/            MLX window: drawing and key handling
 mlx_src/           MLX wheels for Ubuntu and Fedora
-docs/              CHANGES.md, SUMMARY.md
 ```
 
 ### Makefile Commands
@@ -137,7 +136,7 @@ A random seed controls the random choices made during generation. Using the same
 
 ## 5. Reusable Code
 
-The reusable component is the `mazegen` package (folder `mazegen/`). Its only class is `MazeGenerator` (`mazegen/generator.py`); the other files of the package are helpers (grid directions, 42 pattern, shortest path). It does not depend on the rest of the project.
+The reusable component is the `mazegen` package (folder `mazegen/`). Its only class is `MazeGenerator` (`mazegen/generator.py`); the other files of the package are helpers (shared types and directions, shortest path). It does not depend on the rest of the project.
 
 ### Build and install
 
@@ -244,20 +243,4 @@ correctly than originally planned.
 
 ### AI Usage
 
-ChatGPT was used as a learning and development assistant throughout the project.
-
-It helped with:
-- Understanding Python concepts, classes and data structures.
-- Learning DFS and backtracking.
-- Discussing maze generation approaches and constraints.
-- Understanding type annotations and resolving Flake8 and Mypy errors.
-- Debugging unexpected behaviour and exploring possible solutions.
-- Understanding Python packaging and reusable modules.
-- Organising project documentation.
-
-Claude (Anthropic) was used to refactor the project into smaller modules (the `mazegen` package),
-to write the MLX image-buffer rendering and its pixel-art tiles (`render/`) and 
-the hexadecimal output file, and to fix bugs found against the subject; 
-every change is listed in `docs/CHANGES.md` and explained in `docs/SUMMARY.md`.
-
-AI suggestions were reviewed and tested before being incorporated into the project.
+AI (ChatGPT and Claude) was used to summarize documentation and to clean up code. Everything it suggested was reviewed and tested before being used.

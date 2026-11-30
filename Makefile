@@ -50,4 +50,5 @@ lint-strict: $(VENV)
 	.venv/bin/mypy . --strict
 
 build: $(VENV)
+	rm -rf build
 	$(PYTHON) -m build --wheel --outdir .
